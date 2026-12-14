@@ -10,22 +10,65 @@
 # Needs: R >= 4.0 and the packages readr, dplyr, tidyr, ggplot2, writexl..
 # =============================================================================
 
-# ---- Executable Code ---------------------------------------------------------------
-DATA_DIR   <- "" #To be set to your own directory
-PEPTIDES   <- file.path(DATA_DIR, "AASequences.csv")     # one column: pepseq
-PEP_COLUMN <- "pepseq"
-PROTEOME   <- file.path(DATA_DIR, "Nematoda_proteins.fasta") #downloadable from https://www.uniprot.org/taxonomy/6231
-GENOME     <- file.path(DATA_DIR, "teladorsagia_circumcincta_genome.fa") #downloadable from https://parasite.wormbase.org/Teladorsagia_circumcincta_prjna72569/Info/Index/
-HOST       <- file.path(DATA_DIR, "Ovis_aries_proteins.fasta") #downloadable from https://www.uniprot.org/taxonomy/9940
-OUT_DIR    <- file.path(DATA_DIR, "results")
-PREFIX     <- "nematoda_map"
+# ---- Configuration -----------------------------------------------------------
+# Folder containing the input files. "." = current working directory
+# (check with getwd()). Set this to your own directory if needed.
+DATA_DIR <- "."
+
+# ---- Input files -------------------------------------------------------------
+# Peptides (archived on Zenodo: https://zenodo.org/records/25204645)
+PEPTIDES   <- file.path(DATA_DIR, "AASequences.csv")
+PEP_COLUMN <- "pepseq"   # column of peptide sequences
+
+# Reference sequences (download separately and place in DATA_DIR)
+# Nematoda proteome: https://www.uniprot.org/taxonomy/6231
+PROTEOME <- file.path(DATA_DIR, "Nematoda_proteins.fasta")
+# T. circumcincta genome:
+# https://parasite.wormbase.org/Teladorsagia_circumcincta_prjna72569/Info/Index/
+GENOME   <- file.path(DATA_DIR, "teladorsagia_circumcincta_genome.fa")
+# Ovis aries (host) proteome: https://www.uniprot.org/taxonomy/9940
+HOST     <- file.path(DATA_DIR, "Ovis_aries_proteins.fasta")
+
+# ---- Output ------------------------------------------------------------------
+OUT_DIR <- file.path(DATA_DIR, "results")
+PREFIX  <- "nematoda_map"
+
+# ---- Data provenance ---------------------------------------------------------
+ZENODO_DOI <- "10.5281/zenodo.25204645"
+INPUT_MD5  <- "ce4e44165bcb86f6de40c1422ecde5da"   # expected MD5 of AASequences.csv
+
+options(warn = 1)   # show warnings as they happen, not at the end
+
+# ---- Validate inputs ---------------------------------------------------------
+if (!file.exists(PEPTIDES)) {
+  stop("Input file not found: ", PEPTIDES,
+       "\nDownload it from https://doi.org/", ZENODO_DOI,
+       " and place it in: ", normalizePath(DATA_DIR, mustWork = FALSE))
+}
+
+reference_files <- c(PROTEOME, GENOME, HOST)
+missing_files   <- reference_files[!file.exists(reference_files)]
+if (length(missing_files) > 0) {
+  stop("Reference file(s) not found:\n  ",
+       paste(missing_files, collapse = "\n  "),
+       "\nSee the download links above and place them in: ",
+       normalizePath(DATA_DIR, mustWork = FALSE))
+}
+
+actual_md5 <- unname(tools::md5sum(PEPTIDES))
+if (!identical(tolower(actual_md5), tolower(INPUT_MD5))) {
+  warning(PEPTIDES, " does not match the archived Zenodo version ",
+          "(checksum differs). Results may not be reproducible.")
+}
+
+dir.create(OUT_DIR, recursive = TRUE, showWarnings = FALSE)
 
 
 N_SHUFFLES  <- 100     # shuffled decoys per peptide
 SEED        <- 1
 MAX_HITS    <- 1000    # max hit rows kept per peptide per database
 FLANK       <- 4       # residues reported either side of a hit
-P_THRESHOLD <- 0.05 / 90   # Bonferonni correction for number of peptides
+P_THRESHOLD <- 0.05 / 93   # Bonferonni correction for number of peptides
 
 
 # Constants
