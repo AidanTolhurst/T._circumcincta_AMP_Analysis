@@ -1,0 +1,43 @@
+#   1. Extracts pairwise transcriptomic data from publically avaliable dataset
+#   2. Maps transcriptomic analysis of peptides surpassing the threshold of 0.9 
+#      in either ampir or Multipep tools
+#   3. Generates a figure showcasing transcriptional comparisons across lifestages
+#   3. Generates a .csv file of the numerical pairwise findings
+#   4. Generates a figure showcasing transcriptional comparisons across lifestages
+#      and which tool generated the post-threshold value with defined dimensions, 
+#      in both .pdf and .jpeg files.
+#
+@@ -146,19 +147,33 @@
+  FIGURE_WIDTH_IN <- natural_width_in
+}
+
+# Summary table: number of genes per stage comparison (all predictors combined)
+gene_count_table <- data.frame(
+  Comparison        = STAGE_LABELS,
+  Genes_in_heatmap  = nrow(fc_vals),
+  Genes_with_log2FC = colSums(!is.na(fc_vals)),
+  Upregulated       = colSums(fc_vals > 0, na.rm = TRUE),
+  Downregulated     = colSums(fc_vals < 0, na.rm = TRUE),
+  row.names         = NULL
+)
+
+cat("\nGenes per stage comparison:\n")
+print(gene_count_table, row.names = FALSE)
+
+write.csv(gene_count_table, "Heatmap_0.9_gene_counts.csv", row.names = FALSE)
+
+pdf(OUTPUT_FILE, width = FIGURE_WIDTH_IN, height = FIGURE_HEIGHT_IN,
+    family = FONT_FAMILY, useDingbats = FALSE)
+draw(
+  ht_list,
+  ht_gap = unit(rep(3, length(AMP_PREDICTOR_COLS) - 1), "mm"),
+  column_title = PLOT_TITLE,
+  column_title_gp = gpar(fontsize = 10, fontface = "bold", fontfamily = FONT_FAMILY),
+  heatmap_legend_side = "right"
+)
+dev.off()
+
+cat("\nSaved heatmap to", OUTPUT_FILE, "\n")
+
+  dev.off()
+}
